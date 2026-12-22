@@ -1,18 +1,47 @@
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
+const clientOrigin = new URL(process.env.CLIENT_ORIGIN ?? "http://localhost:3000").origin;
 const mongoClient = createMongoClient();
 
 await mongoClient.connect();
 
+const auth = createAuth(mongoClient, clientOrigin);
+
 app.use(cors({
-  origin: [process.env.CLIENT_ORIGIN ?? "http://localhost:3000"],
+  origin: [clientOrigin],
+  credentials: true,
 }));
+
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
+app.get("/api/account", async (request, response) => {
+  response.set("Cache-Control", "private, no-store");
+
+  try {
+    const current = await auth.api.getSession({
+      headers: fromNodeHeaders(request.headers),
+      query: { disableRefresh: true },
+    });
+
+    if (!current) {
+      return response.status(401).json({ message: "Please log in." });
+    }
+
+    const { name, email, role } = current.user;
+    return response.json({ user: { name, email, role } });
+  } catch (error) {
+    console.error("Account session lookup failed:", error);
+    return response.status(503).json({ message: "Account is temporarily unavailable." });
+  }
+});
 
 app.get("/api/health", (_request, response) => {
   response.json({ service: "medivance-healthcare-api", status: "ok" });

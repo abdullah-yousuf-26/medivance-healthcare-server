@@ -32,7 +32,7 @@ export function createMongoClient() {
   return new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
 }
 
-function getDatabase(client: MongoClient) {
+export function getDatabase(client: MongoClient) {
   const databaseName = process.env.MONGODB_DB?.trim() || "medivance_healthcare";
   return client.db(databaseName);
 }
