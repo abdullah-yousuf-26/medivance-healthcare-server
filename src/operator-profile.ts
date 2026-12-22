@@ -1,24 +1,15 @@
 import { Router } from "express";
 import type { MongoClient } from "mongodb";
 import type { createAuth } from "./auth.js";
-import { getDatabase, type AppointmentSlot } from "./db.js";
+import {
+  getOperatorProfilesCollection,
+  getOperatorSpecialistId,
+  getSpecialistsCollection,
+  type AppointmentSlot,
+} from "./db.js";
 import { requireRole } from "./require-role.js";
 
 type ConsultationMode = AppointmentSlot["mode"];
-
-type OperatorProfile = {
-  _id: string;
-  name: string;
-  department: string;
-  city: string;
-  clinic: string;
-  licenseNumber: string;
-  fee: number;
-  modes: ConsultationMode[];
-  verificationStatus: "Pending" | "Approved" | "Rejected";
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 function readText(value: unknown, maxLength: number) {
   const text = typeof value === "string" ? value.trim() : "";
@@ -34,7 +25,8 @@ export default function createOperatorProfileRouter(
   auth: ReturnType<typeof createAuth>,
 ) {
   const router = Router();
-  const profiles = getDatabase(mongoClient).collection<OperatorProfile>("operatorProfiles");
+  const profiles = getOperatorProfilesCollection(mongoClient);
+  const specialists = getSpecialistsCollection(mongoClient);
   router.use(requireRole(auth, "operator"));
 
   router.get("/profile", async (_request, response) => {
@@ -70,24 +62,33 @@ export default function createOperatorProfileRouter(
     }
 
     const userId: string = response.locals.userId;
-    const now = new Date();
-    const profile = await profiles.findOneAndUpdate(
-      { _id: userId },
-      {
-        $set: {
-          name,
-          department,
-          city,
-          clinic,
-          licenseNumber,
-          fee,
-          modes: [...new Set(modes)],
-          verificationStatus: "Pending",
-          updatedAt: now,
-        },
-        $setOnInsert: { createdAt: now },
-      },
-      { upsert: true, returnDocument: "after", projection: { _id: 0 } },
+    const profile = await mongoClient.withSession((session) =>
+      session.withTransaction(async () => {
+        const now = new Date();
+        const updated = await profiles.findOneAndUpdate(
+          { _id: userId },
+          {
+            $set: {
+              name,
+              department,
+              city,
+              clinic,
+              licenseNumber,
+              fee,
+              modes: [...new Set(modes)],
+              verificationStatus: "Pending",
+              updatedAt: now,
+            },
+            $inc: { revision: 1 },
+            $unset: { reviewedAt: "" },
+            $setOnInsert: { createdAt: now },
+          },
+          { session, upsert: true, returnDocument: "after", projection: { _id: 0 } },
+        );
+
+        await specialists.deleteOne({ id: getOperatorSpecialistId(userId) }, { session });
+        return updated;
+      }),
     );
 
     response.json({ profile });

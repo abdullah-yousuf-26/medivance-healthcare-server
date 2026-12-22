@@ -1,9 +1,11 @@
 import type { RequestHandler } from "express";
 import type { createAuth } from "./auth.js";
 
+const roleNames = { user: "Patient", operator: "Operator", admin: "Admin" } as const;
+
 export function requireRole(
   auth: ReturnType<typeof createAuth>,
-  role: "user" | "operator",
+  role: keyof typeof roleNames,
 ): RequestHandler {
   return async (request, response, next) => {
     response.set("Cache-Control", "private, no-store");
@@ -22,9 +24,7 @@ export function requireRole(
     }
 
     if (payload.role !== role) {
-      response.status(403).json({
-        message: role === "operator" ? "An Operator account is required." : "A Patient account is required.",
-      });
+      response.status(403).json({ message: `This page requires an account with the ${roleNames[role]} role.` });
       return;
     }
 

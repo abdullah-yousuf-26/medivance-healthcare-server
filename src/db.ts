@@ -38,6 +38,22 @@ export type Appointment = {
   cancelledAt?: Date;
 };
 
+export type OperatorProfile = {
+  _id: string;
+  name: string;
+  department: string;
+  city: string;
+  clinic: string;
+  licenseNumber: string;
+  fee: number;
+  modes: AppointmentSlot["mode"][];
+  verificationStatus: "Pending" | "Approved" | "Rejected";
+  revision?: number;
+  reviewedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export function createMongoClient() {
   const uri = process.env.MONGODB_URI?.trim();
 
@@ -63,4 +79,12 @@ export function getSlotsCollection(client: MongoClient) {
 
 export function getAppointmentsCollection(client: MongoClient) {
   return getDatabase(client).collection<Appointment>("appointments");
+}
+
+export function getOperatorProfilesCollection(client: MongoClient) {
+  return getDatabase(client).collection<OperatorProfile>("operatorProfiles");
+}
+
+export function getOperatorSpecialistId(operatorId: string) {
+  return `operator-${operatorId}`;
 }

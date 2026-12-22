@@ -1,6 +1,7 @@
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+import createAdminVerificationRouter from "./admin-verification.js";
 import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
@@ -27,6 +28,8 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
 
 app.use("/api/operator", express.json({ limit: "16kb" }), createOperatorProfileRouter(mongoClient, auth));
+
+app.use("/api/admin", express.json({ limit: "16kb" }), createAdminVerificationRouter(mongoClient, auth));
 
 app.get("/api/account", async (request, response) => {
   response.set("Cache-Control", "private, no-store");
