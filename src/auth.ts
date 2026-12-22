@@ -23,10 +23,25 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
     },
     user: {
       additionalFields: {
+        accountType: {
+          type: ["patient", "operator"],
+          required: false,
+          returned: false,
+          defaultValue: "patient",
+        },
         role: {
           type: "string",
           defaultValue: "user",
           input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => ({
+            data: { ...user, role: user.accountType === "operator" ? "operator" : "user" },
+          }),
         },
       },
     },
@@ -44,6 +59,14 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
     hooks: {
       before: createAuthMiddleware(async (context) => {
         if (context.path !== "/sign-up/email") return;
+
+        const image = context.body?.image;
+        if (image) {
+          const url = typeof image === "string" && image.length <= 512 ? URL.parse(image) : null;
+          if (url?.protocol !== "https:" || url.username || url.password) {
+            throw new APIError("BAD_REQUEST", { message: "Enter a valid HTTPS profile image URL." });
+          }
+        }
 
         const password = context.body?.password;
         if (typeof password !== "string" || !/\p{Lu}/u.test(password) || !/\p{Ll}/u.test(password)) {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router, type ErrorRequestHandler } from "express";
 import type { MongoClient } from "mongodb";
 import type { createAuth } from "./auth.js";
+import { requireRole } from "./require-role.js";
 import {
   getAppointmentsCollection,
   getSlotsCollection,
@@ -18,34 +19,10 @@ export default function createAppointmentsRouter(
   const slots = getSlotsCollection(mongoClient);
   const specialists = getSpecialistsCollection(mongoClient);
 
-  router.use(async (request, response, next) => {
-    response.set("Cache-Control", "private, no-store");
-    const token = request.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
-
-    if (!token) {
-      return response.status(401).json({ message: "Log in to manage appointments." });
-    }
-
-    try {
-      const { payload } = await auth.api.verifyJWT({ body: { token } });
-
-      if (!payload?.sub) {
-        return response.status(401).json({ message: "Your session has expired. Log in again." });
-      }
-
-      if (payload.role !== "user") {
-        return response.status(403).json({ message: "A patient account is required." });
-      }
-
-      response.locals.patientId = payload.sub;
-      next();
-    } catch (error) {
-      next(error);
-    }
-  });
+  router.use(requireRole(auth, "user"));
 
   router.get("/", async (_request, response) => {
-    const patientId: string = response.locals.patientId;
+    const patientId: string = response.locals.userId;
     const results = await appointments
       .find({ patientId }, { projection: { _id: 0, patientId: 0, slotId: 0 } })
       .sort({ createdAt: -1, id: 1 })
@@ -55,7 +32,7 @@ export default function createAppointmentsRouter(
   });
 
   router.post("/", async (request, response) => {
-    const patientId: string = response.locals.patientId;
+    const patientId: string = response.locals.userId;
     const slotId = request.body?.slotId;
 
     if (typeof slotId !== "string" || !slotId.trim()) {
@@ -114,7 +91,7 @@ export default function createAppointmentsRouter(
   });
 
   router.patch("/:id/cancel", async (request, response) => {
-    const patientId: string = response.locals.patientId;
+    const patientId: string = response.locals.userId;
     const id = request.params.id;
 
     const result = await mongoClient.withSession((session) =>
