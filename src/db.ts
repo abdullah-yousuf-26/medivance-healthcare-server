@@ -18,8 +18,24 @@ export type AppointmentSlot = {
   endsAt: Date;
   mode: "Online" | "In person";
   fee: number;
-  status: "available" | "booked" | "cancelled";
+  status: "available" | "reserved" | "booked" | "cancelled";
+  reservationId?: string;
   isDemo?: boolean;
+};
+
+export type Appointment = {
+  id: string;
+  patientId: string;
+  slotId: string;
+  specialistId: string;
+  specialistName: string;
+  startsAt: Date;
+  endsAt: Date;
+  mode: AppointmentSlot["mode"];
+  fee: number;
+  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
+  createdAt: Date;
+  cancelledAt?: Date;
 };
 
 export function createMongoClient() {
@@ -43,4 +59,8 @@ export function getSpecialistsCollection(client: MongoClient) {
 
 export function getSlotsCollection(client: MongoClient) {
   return getDatabase(client).collection<AppointmentSlot>("slots");
+}
+
+export function getAppointmentsCollection(client: MongoClient) {
+  return getDatabase(client).collection<Appointment>("appointments");
 }

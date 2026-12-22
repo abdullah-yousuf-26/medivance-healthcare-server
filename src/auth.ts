@@ -1,6 +1,7 @@
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { jwt } from "better-auth/plugins";
 import type { MongoClient } from "mongodb";
 import { getDatabase } from "./db.js";
 
@@ -29,6 +30,17 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
         },
       },
     },
+    plugins: [
+      jwt({
+        disableSettingJwtHeader: true,
+        jwt: {
+          issuer: clientOrigin,
+          audience: "medivance-appointments",
+          expirationTime: "5m",
+          definePayload: ({ user }) => ({ role: user.role }),
+        },
+      }),
+    ],
     hooks: {
       before: createAuthMiddleware(async (context) => {
         if (context.path !== "/sign-up/email") return;
