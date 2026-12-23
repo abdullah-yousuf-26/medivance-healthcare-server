@@ -101,6 +101,7 @@ export default function createAppointmentsRouter(
         if (!appointment) return "missing";
         if (appointment.status === "Cancelled") return "cancelled";
         if (appointment.status !== "Pending") return "conflict";
+        if (appointment.paymentId) return "payment";
 
         const released = await slots.updateOne(
           { id: appointment.slotId, status: "reserved", reservationId: id },
@@ -110,7 +111,7 @@ export default function createAppointmentsRouter(
         if (released.modifiedCount !== 1) return "conflict";
 
         const cancelled = await appointments.updateOne(
-          { id, patientId, status: "Pending" },
+          { id, patientId, status: "Pending", paymentId: { $exists: false } },
           { $set: { status: "Cancelled", cancelledAt: new Date() } },
           { session },
         );
@@ -121,6 +122,10 @@ export default function createAppointmentsRouter(
 
     if (result === "missing") {
       return response.status(404).json({ message: "Appointment not found." });
+    }
+
+    if (result === "payment") {
+      return response.status(409).json({ message: "Check the payment status before cancelling this appointment." });
     }
 
     if (result === "conflict") {

@@ -7,12 +7,15 @@ import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
 import createOperatorProfileRouter from "./operator-profile.js";
 import createOperatorSlotsRouter from "./operator-slots.js";
+import createPaymentsRouter from "./payments.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
 const clientOrigin = new URL(process.env.CLIENT_ORIGIN ?? "http://localhost:3000").origin;
+const configuredCallback = process.env.PAYMENT_CALLBACK_ORIGIN?.trim();
+const callbackOrigin = new URL(configuredCallback || `http://localhost:${port}`).origin;
 const mongoClient = createMongoClient();
 
 await mongoClient.connect();
@@ -27,6 +30,13 @@ app.use(cors({
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
+
+app.use(
+  "/api/payments",
+  express.json({ limit: "16kb" }),
+  express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 80 }),
+  createPaymentsRouter(mongoClient, auth, clientOrigin, callbackOrigin),
+);
 
 app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSlotsRouter(mongoClient, auth));
 

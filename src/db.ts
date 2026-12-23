@@ -38,6 +38,26 @@ export type Appointment = {
   status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
   createdAt: Date;
   cancelledAt?: Date;
+  confirmedAt?: Date;
+  paymentId?: string;
+  paymentStatus?: "In progress" | "Paid" | "Review";
+};
+
+export type Payment = {
+  _id: string;
+  appointmentId: string;
+  patientId: string;
+  amount: number;
+  currency: "BDT";
+  status: "Unpaid" | "Paid";
+  outcome?: "Failed" | "Cancelled" | "Expired" | "Review";
+  sessionKey?: string;
+  checkoutUrl?: string;
+  validationId?: string;
+  bankTransactionId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  paidAt?: Date;
 };
 
 export type OperatorProfile = {
@@ -82,6 +102,10 @@ export function getSlotsCollection(client: MongoClient) {
 
 export function getAppointmentsCollection(client: MongoClient) {
   return getDatabase(client).collection<Appointment>("appointments");
+}
+
+export function getPaymentsCollection(client: MongoClient) {
+  return getDatabase(client).collection<Payment>("payments");
 }
 
 export function getOperatorProfilesCollection(client: MongoClient) {
