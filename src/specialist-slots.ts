@@ -23,7 +23,7 @@ export default function createSpecialistSlotsRouter(
       const availableSlots = await slots
         .find(
           { specialistId, status: "available", startsAt: { $gt: new Date() } },
-          { projection: { _id: 0, id: 1, startsAt: 1, endsAt: 1, mode: 1, fee: 1, isDemo: 1 } },
+          { projection: { _id: 0, id: 1, startsAt: 1, endsAt: 1, mode: 1, fee: 1, isDemo: 1, clinic: 1 } },
         )
         .sort({ startsAt: 1, id: 1 })
         .limit(12)

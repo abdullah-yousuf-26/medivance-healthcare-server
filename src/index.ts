@@ -6,6 +6,7 @@ import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
 import createOperatorProfileRouter from "./operator-profile.js";
+import createOperatorSlotsRouter from "./operator-slots.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
 
@@ -26,6 +27,8 @@ app.use(cors({
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
+
+app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSlotsRouter(mongoClient, auth));
 
 app.use("/api/operator", express.json({ limit: "16kb" }), createOperatorProfileRouter(mongoClient, auth));
 

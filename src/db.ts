@@ -19,6 +19,8 @@ export type AppointmentSlot = {
   mode: "Online" | "In person";
   fee: number;
   status: "available" | "reserved" | "booked" | "cancelled";
+  specialistName?: string;
+  clinic?: string;
   reservationId?: string;
   isDemo?: boolean;
 };
@@ -49,6 +51,7 @@ export type OperatorProfile = {
   modes: AppointmentSlot["mode"][];
   verificationStatus: "Pending" | "Approved" | "Rejected";
   revision?: number;
+  scheduleRevision?: number;
   reviewedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
