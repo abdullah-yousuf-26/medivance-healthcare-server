@@ -7,6 +7,7 @@ import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
 import createOperatorProfileRouter from "./operator-profile.js";
 import createOperatorSlotsRouter from "./operator-slots.js";
+import createPatientPaymentsRouter from "./patient-payments.js";
 import createPaymentsRouter from "./payments.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
@@ -37,6 +38,8 @@ app.use(
   express.urlencoded({ extended: false, limit: "16kb", parameterLimit: 80 }),
   createPaymentsRouter(mongoClient, auth, clientOrigin, callbackOrigin),
 );
+
+app.use("/api/patient", createPatientPaymentsRouter(mongoClient, auth));
 
 app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSlotsRouter(mongoClient, auth));
 

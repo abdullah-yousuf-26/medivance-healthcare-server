@@ -16,15 +16,18 @@
   "license": "ISC",
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.31",
+    "@expo-google-fonts/noto-sans-bengali": "^0.4.4",
     "better-auth": "^1.7.31",
     "cors": "^2.8.6",
     "express": "^5.3.0",
-    "mongodb": "^7.10.1"
+    "mongodb": "^7.10.1",
+    "pdfkit": "^0.17.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
+    "@types/pdfkit": "^0.17.3",
     "tsx": "^4.23.16",
     "typescript": "5.9"
   },
