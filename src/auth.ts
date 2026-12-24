@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt } from "better-auth/plugins";
 import type { MongoClient } from "mongodb";
+import { readAccountAccess } from "./account-access.js";
 import { getDatabase } from "./db.js";
 
 export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
@@ -12,7 +13,7 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
     throw new Error("Set BETTER_AUTH_SECRET in the server .env file.");
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     appName: "MediVance Healthcare",
     baseURL: clientOrigin,
     secret,
@@ -20,6 +21,17 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
+    },
+    session: {
+      cookieCache: { enabled: false },
+      additionalFields: {
+        accessVersion: {
+          type: "number",
+          required: false,
+          defaultValue: 0,
+          input: false,
+        },
+      },
     },
     user: {
       additionalFields: {
@@ -37,6 +49,17 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
       },
     },
     databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const access = await readAccountAccess(mongoClient, session.userId);
+            if (access?.suspended) {
+              throw new APIError("FORBIDDEN", { message: "This account is suspended." });
+            }
+            return { data: { ...session, accessVersion: access?.version ?? 0 } };
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => ({
@@ -52,7 +75,7 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
           issuer: clientOrigin,
           audience: "medivance-appointments",
           expirationTime: "5m",
-          definePayload: ({ user }) => ({ role: user.role }),
+          definePayload: ({ user, session }) => ({ role: user.role, accessVersion: session.accessVersion ?? 0 }),
         },
       }),
     ],
@@ -77,4 +100,6 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
       }),
     },
   });
+
+  return { ...auth, readAccountAccess: (id: string) => readAccountAccess(mongoClient, id) };
 }

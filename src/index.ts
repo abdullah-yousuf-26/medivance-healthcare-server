@@ -1,12 +1,14 @@
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+import createAdminAccountsRouter from "./admin-accounts.js";
 import createAdminVerificationRouter from "./admin-verification.js";
 import { createAdminAnalyticsRouter, createOperatorAnalyticsRouter } from "./analytics.js";
 import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
 import createOperatorConsultationsRouter from "./operator-consultations.js";
+import createOperatorLicenseRouter from "./license-documents.js";
 import createOperatorProfileRouter from "./operator-profile.js";
 import createOperatorSlotsRouter from "./operator-slots.js";
 import createPatientConsultationsRouter from "./patient-consultations.js";
@@ -48,9 +50,11 @@ app.use("/api/patient", createPatientPaymentsRouter(mongoClient, auth));
 app.use("/api/operator/queue", express.json({ limit: "64kb" }), createOperatorConsultationsRouter(mongoClient, auth));
 app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSlotsRouter(mongoClient, auth));
 
+app.use("/api/operator/license", createOperatorLicenseRouter(mongoClient, auth));
 app.use("/api/operator", express.json({ limit: "16kb" }), createOperatorProfileRouter(mongoClient, auth));
 
 app.use("/api/analytics", createOperatorAnalyticsRouter(mongoClient, auth));
+app.use("/api/admin/accounts", express.json({ limit: "16kb" }), createAdminAccountsRouter(mongoClient, auth));
 app.use("/api/admin", createAdminAnalyticsRouter(mongoClient, auth));
 app.use("/api/admin", express.json({ limit: "16kb" }), createAdminVerificationRouter(mongoClient, auth));
 
@@ -67,8 +71,13 @@ app.get("/api/account", async (request, response) => {
       return response.status(401).json({ message: "Please log in." });
     }
 
-    const { name, email, role } = current.user;
-    return response.json({ user: { name, email, role } });
+    const access = await auth.readAccountAccess(current.user.id);
+    if (!access || access.suspended || (current.session.accessVersion ?? 0) !== access.version) {
+      return response.status(401).json({ message: "Please log in." });
+    }
+
+    const { name, email } = current.user;
+    return response.json({ user: { name, email, role: access.role } });
   } catch (error) {
     console.error("Account session lookup failed:", error);
     return response.status(503).json({ message: "Account is temporarily unavailable." });

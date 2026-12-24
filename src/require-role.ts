@@ -23,12 +23,23 @@ export function requireRole(
       return;
     }
 
-    if (payload.role !== role) {
+    const access = await auth.readAccountAccess(payload.sub);
+    if (!access || access.suspended) {
+      response.status(403).json({ message: "This account is suspended or unavailable." });
+      return;
+    }
+    if (payload.role !== access.role || (payload.accessVersion ?? 0) !== access.version) {
+      response.status(401).json({ message: "Your account access changed. Sign in again." });
+      return;
+    }
+
+    if (access.role !== role) {
       response.status(403).json({ message: `This page requires an account with the ${roleNames[role]} role.` });
       return;
     }
 
     response.locals.userId = payload.sub;
+    response.locals.accessVersion = access.version;
     next();
   };
 }

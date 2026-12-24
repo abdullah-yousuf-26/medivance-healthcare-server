@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router, type ErrorRequestHandler, type Response } from "express";
 import type { ClientSession, MongoClient } from "mongodb";
+import { operatorCanTakeBookings } from "./account-access.js";
 import type { createAuth } from "./auth.js";
 import {
   getAppointmentsCollection,
@@ -30,6 +31,7 @@ const resultMessages: Record<Result, string> = {
 
 const checkoutErrors = {
   missing: { code: 404, message: "Appointment not found." },
+  operatorUnavailable: { code: 409, message: "This specialist is currently unavailable for checkout." },
   unavailable: { code: 409, message: "This appointment is no longer available for checkout." },
   invalidFee: { code: 400, message: "Sandbox checkout accepts fees from ৳10 to ৳500,000." },
   disabled: { code: 503, message: "Add your SSLCommerz sandbox Store ID and Store Password to the server .env file." },
@@ -38,7 +40,7 @@ const checkoutErrors = {
 type Checkout =
   | keyof typeof checkoutErrors
   | "confirmed"
-  | { payment: Payment; fresh: boolean; startsAt: Date };
+  | { payment: Payment; fresh: boolean; startsAt: Date; specialistId: string };
 
 const startingWindowMs = 90_000;
 
@@ -99,19 +101,20 @@ export default function createPaymentsRouter(
         if (appointment.status !== "Pending") return "unavailable";
 
         const now = new Date();
-        const { startsAt, fee } = appointment;
+        const { startsAt, fee, specialistId } = appointment;
         let stalePayment: Payment | null = null;
         if (appointment.paymentId) {
           const current = await payments.findOne({ _id: appointment.paymentId, appointmentId, patientId }, { session });
           if (!current) return "unavailable";
           if (current.sessionKey || current.outcome === "Review" || now.getTime() - current.createdAt.getTime() < startingWindowMs) {
-            return { payment: current, fresh: false, startsAt };
+            return { payment: current, fresh: false, startsAt, specialistId };
           }
 
           stalePayment = current;
         }
 
         if (startsAt <= now) return "unavailable";
+        if (!await operatorCanTakeBookings(mongoClient, specialistId, session)) return "operatorUnavailable";
         if (fee === 0) return await confirmAppointment(appointment, session) ? "confirmed" : "unavailable";
         if (!Number.isSafeInteger(fee) || fee < minSandboxAmount || fee > maxSandboxAmount) return "invalidFee";
         if (!gateway.enabled) return "disabled";
@@ -148,7 +151,7 @@ export default function createPaymentsRouter(
         if (claim.matchedCount !== 1) throw new Error("Checkout was interrupted.");
 
         await payments.insertOne(payment, { session });
-        return { payment, fresh: true, startsAt };
+        return { payment, fresh: true, startsAt, specialistId };
       }),
     );
   }
@@ -281,7 +284,7 @@ export default function createPaymentsRouter(
       return;
     }
 
-    const { payment, fresh, startsAt } = checkout;
+    const { payment, fresh, startsAt, specialistId } = checkout;
     if (!fresh) {
       const result = await reconcile(payment);
       if (result !== "pending") {
@@ -289,6 +292,10 @@ export default function createPaymentsRouter(
         return;
       }
       if (startsAt > new Date() && gateway.enabled) {
+        if (!await operatorCanTakeBookings(mongoClient, specialistId)) {
+          response.status(checkoutErrors.operatorUnavailable.code).json({ message: checkoutErrors.operatorUnavailable.message });
+          return;
+        }
         const active = await payments.findOne({
           _id: payment._id,
           status: "Unpaid",
@@ -309,6 +316,12 @@ export default function createPaymentsRouter(
     } catch {
       await applyDecision(payment._id, { kind: "closed", outcome: "Failed" }, true);
       response.status(502).json({ message: "Could not open sandbox checkout. Check the Store ID and Store Password or try again." });
+      return;
+    }
+
+    if (!await operatorCanTakeBookings(mongoClient, specialistId)) {
+      await applyDecision(payment._id, { kind: "closed", outcome: "Failed" }, true);
+      response.status(checkoutErrors.operatorUnavailable.code).json({ message: checkoutErrors.operatorUnavailable.message });
       return;
     }
 
