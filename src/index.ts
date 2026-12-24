@@ -2,6 +2,7 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import createAdminVerificationRouter from "./admin-verification.js";
+import { createAdminAnalyticsRouter, createOperatorAnalyticsRouter } from "./analytics.js";
 import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
@@ -49,6 +50,8 @@ app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSl
 
 app.use("/api/operator", express.json({ limit: "16kb" }), createOperatorProfileRouter(mongoClient, auth));
 
+app.use("/api/analytics", createOperatorAnalyticsRouter(mongoClient, auth));
+app.use("/api/admin", createAdminAnalyticsRouter(mongoClient, auth));
 app.use("/api/admin", express.json({ limit: "16kb" }), createAdminVerificationRouter(mongoClient, auth));
 
 app.get("/api/account", async (request, response) => {

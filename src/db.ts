@@ -31,6 +31,8 @@ export type Appointment = {
   slotId: string;
   specialistId: string;
   specialistName: string;
+  department?: string;
+  rating?: number;
   startsAt: Date;
   endsAt: Date;
   mode: AppointmentSlot["mode"];

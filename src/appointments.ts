@@ -59,7 +59,7 @@ export default function createAppointmentsRouter(
 
         const specialist = await specialists.findOne(
           { id: slot.specialistId },
-          { session, projection: { _id: 0, id: 1, name: 1 } },
+          { session, projection: { _id: 0, id: 1, name: 1, department: 1 } },
         );
         if (!specialist) return null;
 
@@ -69,6 +69,7 @@ export default function createAppointmentsRouter(
           slotId,
           specialistId: slot.specialistId,
           specialistName: specialist.name,
+          department: specialist.department,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
           fee: slot.fee,

@@ -46,6 +46,34 @@ export default function createPatientConsultationsRouter(
     response.status(409).json({ message: "Symptom notes can be updated before the consultation starts." });
   });
 
+  router.put("/:id/rating", async (request, response) => {
+    const patientId: string = response.locals.userId;
+    const rating: unknown = request.body?.rating;
+
+    if (typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      response.status(400).json({ message: "Choose a rating from 1 to 5." });
+      return;
+    }
+
+    const key = { id: request.params.id, patientId };
+    const result = await appointments.updateOne(
+      { ...key, status: "Completed" },
+      { $set: { rating } },
+    );
+    if (result.matchedCount === 1) {
+      response.json({ rating });
+      return;
+    }
+
+    const existing = await appointments.findOne(key, { projection: { _id: 1 } });
+    if (!existing) {
+      response.status(404).json({ message: "Appointment not found." });
+      return;
+    }
+
+    response.status(409).json({ message: "You can rate this appointment once it is completed." });
+  });
+
   router.get("/:id/:kind", async (request, response) => {
     const patientId: string = response.locals.userId;
     const { id, kind } = request.params;
