@@ -5,8 +5,10 @@ import createAdminVerificationRouter from "./admin-verification.js";
 import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
+import createOperatorConsultationsRouter from "./operator-consultations.js";
 import createOperatorProfileRouter from "./operator-profile.js";
 import createOperatorSlotsRouter from "./operator-slots.js";
+import createPatientConsultationsRouter from "./patient-consultations.js";
 import createPatientPaymentsRouter from "./patient-payments.js";
 import createPaymentsRouter from "./payments.js";
 import createSpecialistsRouter from "./specialists.js";
@@ -39,8 +41,10 @@ app.use(
   createPaymentsRouter(mongoClient, auth, clientOrigin, callbackOrigin),
 );
 
+app.use("/api/patient/consultations", express.json({ limit: "64kb" }), createPatientConsultationsRouter(mongoClient, auth));
 app.use("/api/patient", createPatientPaymentsRouter(mongoClient, auth));
 
+app.use("/api/operator/queue", express.json({ limit: "64kb" }), createOperatorConsultationsRouter(mongoClient, auth));
 app.use("/api/operator/slots", express.json({ limit: "16kb" }), createOperatorSlotsRouter(mongoClient, auth));
 
 app.use("/api/operator", express.json({ limit: "16kb" }), createOperatorProfileRouter(mongoClient, auth));

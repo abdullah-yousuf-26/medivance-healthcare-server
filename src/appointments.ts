@@ -28,7 +28,13 @@ export default function createAppointmentsRouter(
       .sort({ createdAt: -1, id: 1 })
       .toArray();
 
-    return response.json({ appointments: results });
+    return response.json({
+      appointments: results.map(({ consultationNotes, prescription, ...appointment }) => ({
+        ...appointment,
+        notesAvailable: Boolean(appointment.documentsSharedAt && consultationNotes),
+        prescriptionAvailable: Boolean(appointment.documentsSharedAt && prescription),
+      })),
+    });
   });
 
   router.post("/", async (request, response) => {
@@ -42,7 +48,7 @@ export default function createAppointmentsRouter(
     const result = await mongoClient.withSession((session) =>
       session.withTransaction(async () => {
         const existing = await appointments.findOne(
-          { patientId, slotId, status: { $in: ["Pending", "Confirmed"] } },
+          { patientId, slotId, status: { $in: ["Pending", "Confirmed", "In progress"] } },
           { session },
         );
         if (existing) return { id: existing.id, created: false };

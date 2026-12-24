@@ -1,4 +1,4 @@
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 
 export type Specialist = {
   id: string;
@@ -35,7 +35,14 @@ export type Appointment = {
   endsAt: Date;
   mode: AppointmentSlot["mode"];
   fee: number;
-  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
+  status: "Pending" | "Confirmed" | "In progress" | "Completed" | "Cancelled";
+  attendance?: "Present" | "Absent";
+  symptoms?: string;
+  consultationNotes?: string;
+  prescription?: string;
+  startedAt?: Date;
+  completedAt?: Date;
+  documentsSharedAt?: Date;
   createdAt: Date;
   cancelledAt?: Date;
   confirmedAt?: Date;
@@ -114,4 +121,14 @@ export function getOperatorProfilesCollection(client: MongoClient) {
 
 export function getOperatorSpecialistId(operatorId: string) {
   return `operator-${operatorId}`;
+}
+
+export async function getPatientNames(client: MongoClient, patientIds: string[]) {
+  const ids = [...new Set(patientIds)].flatMap((id) => ObjectId.isValid(id) ? [id, new ObjectId(id)] : [id]);
+  if (ids.length === 0) return new Map<string, string>();
+
+  const users = await getDatabase(client).collection<{ _id: ObjectId | string; name: string }>("user")
+    .find({ _id: { $in: ids } }, { projection: { name: 1 } })
+    .toArray();
+  return new Map(users.map((user) => [String(user._id), user.name]));
 }

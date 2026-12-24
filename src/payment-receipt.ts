@@ -1,11 +1,5 @@
-import { createRequire } from "node:module";
-import PDFDocument from "pdfkit";
 import type { Appointment, Payment } from "./db.js";
-
-const require = createRequire(import.meta.url);
-const font = require.resolve(
-  "@expo-google-fonts/noto-sans-bengali/400Regular/NotoSansBengali_400Regular.ttf",
-);
+import { createMediVancePdf } from "./pdf-document.js";
 
 const primary = "#343ca5";
 const ink = "#1b2340";
@@ -21,22 +15,7 @@ const amountFormat = new Intl.NumberFormat("en-BD", {
 });
 
 export function createPaymentReceipt(payment: Payment, appointment: Appointment, paidAt: Date) {
-  return new Promise<Buffer>((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: "A4",
-      margin: 52,
-      font,
-      info: {
-        Title: "MediVance Healthcare Sandbox Payment Receipt",
-        Author: "MediVance Healthcare",
-      },
-    });
-
-    const chunks: Buffer[] = [];
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.once("error", reject);
-    doc.once("end", () => resolve(Buffer.concat(chunks)));
-
+  return createMediVancePdf("MediVance Healthcare Sandbox Payment Receipt", (doc) => {
     doc.fillColor(primary).fontSize(14).text("MediVance Healthcare");
     doc.moveDown(0.45).fillColor(ink).fontSize(25).text("Payment receipt");
     doc.moveDown(0.25).fillColor(muted).fontSize(10).text("SSLCommerz sandbox · All times are in Bangladesh time.");
@@ -59,6 +38,5 @@ export function createPaymentReceipt(payment: Payment, appointment: Appointment,
     doc.moveDown(0.25);
     doc.fillColor(muted).fontSize(10).text("Total paid");
     doc.fillColor(primary).fontSize(21).text(`${payment.currency} ${amountFormat.format(payment.amount)}`);
-    doc.end();
   });
 }
