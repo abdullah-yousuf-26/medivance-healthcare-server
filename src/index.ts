@@ -81,8 +81,8 @@ app.get("/api/account", async (request, response) => {
       return response.status(401).json({ message: "Please log in." });
     }
 
-    const { name, email } = current.user;
-    return response.json({ user: { name, email, role: access.role } });
+    const { name, email, image } = current.user;
+    return response.json({ user: { name, email, role: access.role, image: image ?? null } });
   } catch (error) {
     console.error("Account session lookup failed:", error);
     return response.status(503).json({ message: "Account is temporarily unavailable." });
