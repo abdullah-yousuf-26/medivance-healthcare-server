@@ -7,6 +7,7 @@ import { createAdminAnalyticsRouter, createOperatorAnalyticsRouter } from "./ana
 import createAppointmentsRouter from "./appointments.js";
 import { createAuth } from "./auth.js";
 import { createMongoClient, getSlotsCollection, getSpecialistsCollection } from "./db.js";
+import createHealthAssistantRouter from "./health-assistant.js";
 import createOperatorConsultationsRouter from "./operator-consultations.js";
 import createOperatorLicenseRouter from "./license-documents.js";
 import createOperatorProfileRouter from "./operator-profile.js";
@@ -14,10 +15,9 @@ import createOperatorSlotsRouter from "./operator-slots.js";
 import createPatientConsultationsRouter from "./patient-consultations.js";
 import createPatientPaymentsRouter from "./patient-payments.js";
 import createPaymentsRouter from "./payments.js";
+import createProfileRouter from "./profile.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
-import createHealthAssistantRouter from "./health-assistant.js";
-import createProfileRouter from "./profile.js";
 import { createAdminSupportRouter, createSupportRouter } from "./support.js";
 import createTrustMetricsRouter from "./trust-metrics.js";
 
@@ -38,9 +38,11 @@ app.use(cors({
 }));
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
+
+app.use("/api/profile", createProfileRouter(mongoClient, auth));
 app.use("/api/support", createSupportRouter(mongoClient));
 app.use("/api/admin/support", createAdminSupportRouter(mongoClient, auth));
-app.use("/api/profile", createProfileRouter(mongoClient, auth));
+
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
 
 app.use(
@@ -98,11 +100,12 @@ const specialists = getSpecialistsCollection(mongoClient);
 const slots = getSlotsCollection(mongoClient);
 
 app.use("/api/health-assistant", createHealthAssistantRouter(specialists, auth));
-app.use("/api/specialists", createSpecialistsRouter(specialists));
-app.use("/api/specialists", createSpecialistSlotsRouter(specialists, slots));
 app.use("/api/trust-metrics", createTrustMetricsRouter(mongoClient));
 
-const server = app.listen(port, () => {
+app.use("/api/specialists", createSpecialistsRouter(specialists));
+app.use("/api/specialists", createSpecialistSlotsRouter(specialists, slots));
+
+const server = app.listen(port, "0.0.0.0", () => {
   console.log("Connected to MongoDB.");
   console.log("MediVance Healthcare API is running on port " + port);
 });
