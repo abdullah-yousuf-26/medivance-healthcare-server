@@ -19,6 +19,7 @@ import createSpecialistSlotsRouter from "./specialist-slots.js";
 import createHealthAssistantRouter from "./health-assistant.js";
 import createProfileRouter from "./profile.js";
 import { createAdminSupportRouter, createSupportRouter } from "./support.js";
+import createTrustMetricsRouter from "./trust-metrics.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -99,6 +100,7 @@ const slots = getSlotsCollection(mongoClient);
 app.use("/api/health-assistant", createHealthAssistantRouter(specialists, auth));
 app.use("/api/specialists", createSpecialistsRouter(specialists));
 app.use("/api/specialists", createSpecialistSlotsRouter(specialists, slots));
+app.use("/api/trust-metrics", createTrustMetricsRouter(mongoClient));
 
 const server = app.listen(port, () => {
   console.log("Connected to MongoDB.");
