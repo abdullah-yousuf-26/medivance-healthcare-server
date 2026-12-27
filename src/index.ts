@@ -18,6 +18,7 @@ import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
 import createHealthAssistantRouter from "./health-assistant.js";
 import createProfileRouter from "./profile.js";
+import { createAdminSupportRouter, createSupportRouter } from "./support.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -36,6 +37,8 @@ app.use(cors({
 }));
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use("/api/support", createSupportRouter(mongoClient));
+app.use("/api/admin/support", createAdminSupportRouter(mongoClient, auth));
 app.use("/api/profile", createProfileRouter(mongoClient, auth));
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
 
