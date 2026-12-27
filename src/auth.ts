@@ -8,6 +8,8 @@ import { getDatabase } from "./db.js";
 
 export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
   const secret = process.env.BETTER_AUTH_SECRET?.trim();
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
   if (!secret || secret.length < 32) {
     throw new Error("Set BETTER_AUTH_SECRET in the server .env file.");
@@ -21,6 +23,13 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
+    },
+    socialProviders: googleClientId && googleClientSecret
+      ? { google: { clientId: googleClientId, clientSecret: googleClientSecret } }
+      : {},
+    account: {
+      encryptOAuthTokens: true,
+      accountLinking: { enabled: false },
     },
     session: {
       cookieCache: { enabled: false },
@@ -62,9 +71,16 @@ export function createAuth(mongoClient: MongoClient, clientOrigin: string) {
       },
       user: {
         create: {
-          before: async (user) => ({
-            data: { ...user, role: user.accountType === "operator" ? "operator" : "user" },
-          }),
+          before: async (user, context) => {
+            const isOperator = context?.path === "/sign-up/email" && user.accountType === "operator";
+            return {
+              data: {
+                ...user,
+                accountType: isOperator ? "operator" : "patient",
+                role: isOperator ? "operator" : "user",
+              },
+            };
+          },
         },
       },
     },
