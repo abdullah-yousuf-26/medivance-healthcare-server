@@ -16,6 +16,8 @@ import createPatientPaymentsRouter from "./patient-payments.js";
 import createPaymentsRouter from "./payments.js";
 import createSpecialistsRouter from "./specialists.js";
 import createSpecialistSlotsRouter from "./specialist-slots.js";
+import createHealthAssistantRouter from "./health-assistant.js";
+import createProfileRouter from "./profile.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -34,7 +36,7 @@ app.use(cors({
 }));
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
-
+app.use("/api/profile", createProfileRouter(mongoClient, auth));
 app.use("/api/appointments", express.json({ limit: "16kb" }), createAppointmentsRouter(mongoClient, auth));
 
 app.use(
@@ -91,6 +93,7 @@ app.get("/api/health", (_request, response) => {
 const specialists = getSpecialistsCollection(mongoClient);
 const slots = getSlotsCollection(mongoClient);
 
+app.use("/api/health-assistant", createHealthAssistantRouter(specialists, auth));
 app.use("/api/specialists", createSpecialistsRouter(specialists));
 app.use("/api/specialists", createSpecialistSlotsRouter(specialists, slots));
 

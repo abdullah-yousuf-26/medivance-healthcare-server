@@ -7,6 +7,9 @@ type Account = {
   _id: ObjectId | string;
   name: string;
   email: string;
+  image?: string | null;
+  phone?: string;
+  bio?: string;
   role?: AccountRole;
   suspended?: boolean;
   accessVersion?: number;

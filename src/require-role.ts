@@ -5,7 +5,7 @@ const roleNames = { user: "Patient", operator: "Operator", admin: "Admin" } as c
 
 export function requireRole(
   auth: ReturnType<typeof createAuth>,
-  role: keyof typeof roleNames,
+  role?: keyof typeof roleNames,
 ): RequestHandler {
   return async (request, response, next) => {
     response.set("Cache-Control", "private, no-store");
@@ -33,7 +33,7 @@ export function requireRole(
       return;
     }
 
-    if (access.role !== role) {
+    if (role && access.role !== role) {
       response.status(403).json({ message: `This page requires an account with the ${roleNames[role]} role.` });
       return;
     }
