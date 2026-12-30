@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Collection, CollationOptions, Filter, Sort } from "mongodb";
 import type { Specialist } from "./db.js";
 
-const pageSize = 6;
+const pageSize = 8;
 const collation: CollationOptions = { locale: "en", strength: 2 };
 const publicFields = {
   _id: 0,
@@ -39,7 +39,7 @@ export default function createSpecialistsRouter(specialists: Collection<Speciali
           projection: publicFields,
         })
         .sort({ rating: -1, name: 1, id: 1 })
-        .limit(3)
+        .limit(4)
         .toArray();
 
       return response.json({ specialists: results });
